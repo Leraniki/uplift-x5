@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Uplift X5: кому отправлять SMS</title>
+  <meta name="description" content="Uplift-моделирование SMS-кампании на данных X5 RetailHero: сравнение моделей, планировщик кампании, портреты клиентов.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Cpath d='M7 24 L25 8' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/vendor/plotly-basic.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#">Uplift X5</a>
+    <nav class="nav">
+      <a href="#data">Данные</a>
+      <a href="#models">Модели</a>
+      <a href="#campaign">Кампания</a>
+      <a href="#who">Кому слать</a>
+      <a href="#client">Клиент</a>
+      <a href="/docs">API</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <p class="kicker">Uplift-моделирование / X5 RetailHero</p>
+    <h1>Кому отправлять SMS, чтобы покупок стало больше</h1>
+    <p class="lead">
+      Обычная модель отклика находит тех, кто купит. Но многие из них купят и без SMS, и деньги
+      на рассылку уходят впустую. Uplift-модель оценивает другое: насколько SMS меняет вероятность
+      покупки у конкретного клиента.
+    </p>
+    <div class="stats" id="hero-tiles"></div>
+  </section>
+
+  <section class="block wrap" id="data">
+    <header class="block-head"><span class="idx">01</span><h2>Данные и эксперимент</h2></header>
+    <div class="block-body">
+      <div class="cols">
+        <div>
+          <p>
+            X5 Retail Group провела рандомизированный эксперимент: часть клиентов программы лояльности
+            случайно получила SMS, остальные нет. Отклик: была ли покупка после рассылки.
+            Признаки собраны из анкеты клиента и истории покупок до кампании.
+          </p>
+          <dl class="facts" id="data-facts"></dl>
+        </div>
+        <div>
+          <h3>Проверка рандомизации</h3>
+          <p class="muted">
+            Если группы с SMS и без похожи по всем признакам, разницу в покупках можно приписать
+            именно SMS. Стандартизованная разность средних (SMD) меньше 0.1 означает хороший баланс.
+          </p>
+          <div class="chart" id="chart-balance" style="height:260px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="models">
+    <header class="block-head"><span class="idx">02</span><h2>Сравнение моделей</h2></header>
+    <div class="block-body">
+      <p>
+        Все модели обучены на CatBoost (60% данных), ранняя остановка по validation (20%),
+        итоговые метрики на отложенной выборке (20%), которую модели не видели.
+        Под значением 95% бутстрэп-интервал.
+      </p>
+      <div class="table-wrap">
+        <table class="data" id="models-table"></table>
+      </div>
+      <p class="note" id="models-note"></p>
+
+      <div class="cols">
+        <div>
+          <h3>Qini-кривая</h3>
+          <p class="muted">Сколько дополнительных покупок дает рассылка топ-доле клиентов по прогнозу модели. Чем выше кривая над диагональю, тем лучше ранжирование.</p>
+          <div class="chart" id="chart-qini"></div>
+        </div>
+        <div>
+          <h3>Эффект по децилям прогноза</h3>
+          <p class="muted">Фактическая разница конверсий с SMS и без в каждой десятой части клиентов, отсортированных по прогнозу. У хорошей модели столбцы убывают слева направо.</p>
+          <div class="tabs" id="bins-model" role="tablist"></div>
+          <div class="chart" id="chart-bins"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="campaign">
+    <header class="block-head"><span class="idx">03</span><h2>Планировщик кампании</h2></header>
+    <div class="block-body">
+      <p>
+        Прибыль = дополнительные покупатели × маржа с покупателя − число SMS × цена SMS.
+        Значения по умолчанию ориентировочные, их можно менять.
+      </p>
+      <div class="controls">
+        <label class="field">Модель
+          <select id="c-model"></select>
+        </label>
+        <label class="field"><span>Доля базы <output id="c-share-out"></output></span>
+          <input type="range" id="c-share" min="0.01" max="1" step="0.01" value="0.3">
+        </label>
+        <label class="field">Цена SMS, ₽
+          <input type="number" id="c-cost" min="0" max="100" step="0.1" value="2.5">
+        </label>
+        <label class="field">Маржа с покупателя, ₽
+          <input type="number" id="c-value" min="0" max="10000" step="5" value="125">
+        </label>
+        <label class="field">Размер базы
+          <input type="number" id="c-base" min="1000" max="10000000" step="1000" value="100000">
+        </label>
+      </div>
+      <div class="stats stats-small" id="campaign-tiles"></div>
+      <div class="chart" id="chart-profit"></div>
+      <p class="note" id="campaign-note"></p>
+    </div>
+  </section>
+
+  <section class="block wrap" id="who">
+    <header class="block-head"><span class="idx">04</span><h2>Кому слать</h2></header>
+    <div class="block-body">
+      <h3 class="first">Четыре типа клиентов</h3>
+      <p class="muted">Типы определены по прогнозу модели, а эффект в каждом посчитан по фактическим покупкам в эксперименте.</p>
+      <div class="table-wrap"><table class="data" id="segments-table"></table></div>
+
+      <div class="cols">
+        <div>
+          <h3>Что влияет на эффект SMS</h3>
+          <p class="muted">Средний вклад признака в прогноз uplift (SHAP для X-learner). Белый: эффект растет при росте признака, серый: падает.</p>
+          <div class="chart" id="chart-importance" style="height:440px"></div>
+        </div>
+        <div>
+          <h3>Правила отбора</h3>
+          <p class="muted">Неглубокое дерево решений, приближающее прогноз основной модели. Обучено на validation, эффект в группах проверен на отложенной выборке.</p>
+          <div class="rules" id="rules"></div>
+        </div>
+      </div>
+
+      <h3>Портрет по децилям</h3>
+      <p class="muted">Средние значения ключевых признаков в каждой десятой части клиентов по прогнозу эффекта.</p>
+      <div class="table-wrap"><table class="data" id="portrait-table"></table></div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="client">
+    <header class="block-head"><span class="idx">05</span><h2>Карточка клиента</h2></header>
+    <div class="block-body">
+      <p>Случайный клиент из отложенной выборки: прогноз модели, решение по рассылке и признаки, которые сильнее всего повлияли на прогноз.</p>
+      <div class="tabs" id="client-seg"></div>
+      <div id="client-card" class="card"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-row">
+    <span>Данные: <a href="https://ods.ai/competitions/x5-retailhero-uplift-modeling">X5 RetailHero Uplift Modeling</a></span>
+    <span>CatBoost, FastAPI</span>
+    <span><a href="/docs">API /docs</a></span>
+  </div>
+</footer>
+</body>
+</html>

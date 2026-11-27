@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uplift-x5"
+version = "0.1.0"
+description = "Uplift-моделирование SMS-кампании на данных X5 RetailHero"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# ноутбуки пишутся для чтения, а не как модули пакета
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "NPY", "PD"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = [
+    "ignore::FutureWarning:sklearn.*",
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]

@@ -1,0 +1,49 @@
+{
+  "kind": "response",
+  "features": [
+    "age",
+    "gender",
+    "card_age_days",
+    "redeem_age_days",
+    "has_redeemed",
+    "issue_to_redeem_days",
+    "n_trn",
+    "recency_days",
+    "first_trn_days",
+    "active_days",
+    "sum_total",
+    "check_mean",
+    "check_median",
+    "check_max",
+    "check_std",
+    "n_trn_7d",
+    "n_trn_30d",
+    "n_trn_prev_30d",
+    "sum_30d",
+    "sum_prev_30d",
+    "reg_points_received",
+    "express_points_received",
+    "reg_points_spent",
+    "express_points_spent",
+    "express_received_share",
+    "express_spent_share",
+    "reg_spent_share",
+    "n_stores",
+    "products_per_trn",
+    "quantity_per_trn",
+    "weekend_share",
+    "hour_mean",
+    "evening_share",
+    "top_store_share",
+    "days_between_trn",
+    "trn_trend_30d",
+    "sum_share_30d",
+    "points_spent_rate"
+  ],
+  "cat_features": [
+    "gender"
+  ],
+  "models": {
+    "treated": "CatBoostClassifier"
+  }
+}

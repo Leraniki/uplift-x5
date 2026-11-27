@@ -1,0 +1,19 @@
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	# API принимает только маленький JSON; большие тела режем, чтобы не съели память
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy app:8000 {
+		# трассировка не используется; opentelemetry-api < 1.45.2 медленно разбирает traceparent (CVE-2026-126360)
+		header_up -traceparent
+		header_up -tracestate
+		header_up -baggage
+	}
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
